@@ -1,0 +1,82 @@
+# Xiaomi Global ROM (MIUI / HyperOS) Debloat Catalog
+# Format (tab-separated): tier<TAB>app_name<TAB>package_patterns<TAB>notes
+# Tiers:
+#   safe      - Ads, telemetry, carrier/OEM stubs, and non-essential bloatware
+#   ecosystem - Optional Google/Xiaomi ecosystem apps & services (keep if you use them)
+#   caution   - Core-adjacent system apps; install alternatives before removing (or skip)
+#
+# package_patterns supports comma-separated exact package names or trailing '.*' / '*' prefix globs.
+# Never matches bare 'com.android.phone' (only 'com.android.phone.*' overlays/subpackages).
+
+safe	Ad Privacy	com.google.android.adservices.api,com.google.android.adservices.*	Google Privacy Sandbox ad topics and measurement APIs
+safe	AI Services	com.miui.aiservice	Xiaomi on-device AI features backend
+safe	AI Subtitles	com.xiaomi.aiasst.vision	Real-time AI captions/subtitles for audio and video
+safe	Analytics	com.miui.analytics	Xiaomi usage and telemetry data collection
+safe	Android Setup	com.google.android.setupwizard	Initial device setup wizard (only needed after factory reset)
+safe	Android Switch	com.google.android.apps.restore,com.google.android.apps.pixelmigrate,com.google.android.apps.setupwizard.searchselector	Data transfer/migration from an old phone
+safe	App finder	com.miui.appfinder	Xiaomi app search tool
+safe	App vault	com.miui.globalminusscreen	Xiaomi home-screen left-page widgets and shortcuts
+safe	Bullet screen notifications	com.miui.barrage	Floating bullet notifications while gaming or watching video
+safe	Cleaner	com.miui.cleaner	Xiaomi storage/junk cleaner (contains ads/telemetry)
+safe	Google Events Service	com.google.android.events.*	Google background events system component
+safe	Cross-Device Service Broker	com.microsoftsdk.crossdeviceservicebroker,com.microsoftsdk.crossdevice*	Microsoft cross-device SDK broker for Link to Windows
+safe	Device Integration Service	com.microsoft.deviceintegrationservice,com.microsoft.crossdevice*	Microsoft Phone Link / Link to Windows OS integration
+safe	Digital Wellbeing	com.google.android.apps.wellbeing	Screen time, app timers, and focus mode
+safe	Feedback	com.miui.bugreport	Send bug reports and feedback to Xiaomi
+safe	Game Center	com.xiaomi.glb	Xiaomi games hub and launcher
+safe	GetApps	com.xiaomi.mipicks	Xiaomi app store
+safe	Google One Time Init	com.google.android.onetimeinitializer	One-time Google initialization tasks after setup
+safe	Google Partner Setup	com.google.android.partnersetup	Partner/OEM setup and configuration for Google services
+safe	Google TV	com.google.android.videos	Google TV app for movies and shows
+safe	Heart rate	com.mi.healthglobal	Xiaomi Health / heart-rate measurement
+safe	Hey Google Hotword	com.android.hotwordenrollment.xgoogle,com.google.android.hotwordenrollment.xgoogle	Hey Google voice trigger enrollment
+safe	Link to Windows	com.microsoft.appmanager	Link your phone to a Windows PC (Phone Link)
+safe	Market Feedback Agent	com.google.android.feedback	Google Play feedback and survey agent
+safe	MConnService	com.miui.vsimcore	Xiaomi virtual SIM / roaming connectivity service
+safe	Meta App Installer	com.facebook.system	Meta/Facebook preinstalled app installer stub
+safe	Meta App Manager	com.facebook.appmanager	Meta preinstalled app updater and manager
+safe	Meta Services	com.facebook.services	Meta background services for Facebook apps
+safe	Mi Browser	com.mi.globalbrowser	Xiaomi web browser
+safe	Mi Video	com.miui.videoplayer	Xiaomi video player
+safe	msa	com.miui.msa.global	MIUI System Ads (MSA) ad delivery daemon
+safe	Music	com.miui.player	Xiaomi music player
+safe	OK Google Hotword	com.android.hotwordenrollment.okgoogle,com.google.android.hotwordenrollment.okgoogle	OK Google voice trigger enrollment
+safe	PAI (Play Auto Installs)	android.autoinstalls.config.*	Auto-installs OEM/carrier partner apps during setup
+safe	Quick ball	com.miui.touchassistant	Floating shortcut ball
+safe	Services & feedback	com.miui.miservice	Xiaomi help, support, and feedback app
+safe	System parental controls	com.google.android.gms.supervision	Google Family Link system parental controls
+safe	Xiaomi HyperAI Engine	com.xiaomi.aicr	HyperAI background engine for Xiaomi AI features
+safe	XRCB	com.qualcomm.qti.xrcb	Qualcomm XR (extended reality) component
+safe	XRVD	com.qualcomm.qti.xrvd.service	Qualcomm XR video/display diagnostic service
+safe	Yellow pages	com.miui.yellowpage	Xiaomi caller ID and business directory
+ecosystem	Android Accessibility Suite	com.google.android.marvin.talkback	Google TalkBack and accessibility suite
+ecosystem	Android Auto	com.google.android.projection.gearhead	Phone projection to car head units
+ecosystem	Android System Intelligence	com.google.android.as	Smart suggestions, Now Playing, Live Caption, Smart Reply
+ecosystem	Backup	com.miui.backup	Xiaomi local backup and restore
+ecosystem	Bokeh	com.miui.extraphoto	Camera portrait/background-blur effects
+ecosystem	Chrome	com.android.chrome	Google Chrome web browser
+ecosystem	Cloud backup	com.miui.cloudbackup	Backs up phone data to Xiaomi Cloud
+ecosystem	Google Health System	com.google.android.healthconnect.controller,com.google.android.health.connect.backuprestore,com.google.android.health.*	Google Health Connect system controller and backup
+ecosystem	Xiaomi Cloud SDK	com.xiaomi.micloud.sdk	Xiaomi Cloud SDK component
+ecosystem	Cross-Device Services	com.google.ambient.streaming,com.google.android.stream*	Google cross-device app streaming, call casting, and sharing
+ecosystem	Google One	com.google.android.apps.subscriptions.red	Google One storage and subscription management
+ecosystem	Health Connect	com.google.android.apps.healthdata,com.android.healthconnect.controller	Shared health/fitness data hub between apps
+ecosystem	Interconnectivity	com.xiaomi.mirror	Xiaomi cross-device connectivity (phone/PC/tablet)
+ecosystem	Meet	com.google.android.apps.tachyon	Google Meet video calling
+ecosystem	Mi Ditto	com.miui.accessibility	Xiaomi accessibility service
+ecosystem	MiCloudSync	com.miui.micloudsync	Syncs contacts, notes, and data with Xiaomi Cloud
+ecosystem	Private Compute Services	com.google.android.as.oss	Privacy-preserving ML backend for Android System Intelligence
+ecosystem	Switch Access	com.google.android.accessibility.switchaccess	Accessibility via external switches or buttons
+ecosystem	Terminal	com.android.virtualization.terminal	Android Linux virtualization terminal
+ecosystem	Work Setup	com.android.managedprovisioning	Managed/work profile provisioning (needed for Shelter/Island/Work)
+ecosystem	Xiaomi Cloud	com.miui.cloudservice	Xiaomi Cloud account and sync
+ecosystem	YouTube	com.google.android.youtube	YouTube video app
+ecosystem	YouTube Music	com.google.android.apps.youtube.music	YouTube Music streaming app
+caution	Telephony Overlay/Subpackage	com.android.phone.cust.overlay.miui,com.android.phone.recorder,com.android.phone.*	Telephony overlay/customization component (never touches com.android.phone)
+caution	Contacts and dialer	com.android.contacts	Default dialer & contacts (install another dialer/contacts app first!)
+caution	Gallery	com.miui.gallery	Xiaomi gallery (may break camera thumbnail preview without replacement)
+caution	Media viewer	com.miui.mediaviewer	Xiaomi media viewer component used by Gallery/Files
+caution	Messaging	com.android.mms	Default SMS/MMS app (install another SMS app like Google/Fossify Messages first!)
+caution	Package installer	com.miui.global.packageinstaller	Default APK installer (removing breaks sideloading unless Google installer is present)
+caution	Updater	com.android.updater	Xiaomi system OTA updater (removing blocks official MIUI/HyperOS updates)
+caution	Xiaomi SIM Activation Service	com.xiaomi.simactivate.service	SIM activation (may affect Find Device, Mi Message, or carrier SMS on some ROMs)

@@ -2,9 +2,9 @@
 # ==============================================================================
 # tests/run_tests.sh — Unit & Integration Test Suite for android-root-cleaner
 #
-# Runs clean.sh, aggressive-clean.sh, and cleanup.sh inside isolated temporary
-# Android-like directory trees with mocked system binaries (id, su, pm, df,
-# sync, reboot) so nothing touches the host filesystem.
+# Runs clean.sh, aggressive-clean.sh, cleanup.sh, and debloat.sh inside isolated
+# temporary sandboxes with mocked system binaries (id, su, pm, df, sync,
+# reboot, adb) so nothing touches the host filesystem.
 #
 # Usage:
 #   sh tests/run_tests.sh
@@ -216,10 +216,85 @@ EOF
     printf '%s' "$sandbox"
 }
 
+setup_adb_sandbox() {
+    sandbox="$TEST_BASE/sb_${TESTS_RUN}_$1"
+    rm -rf "$sandbox"
+    bin="$sandbox/bin"
+    logdir="$sandbox/logs"
+    backupdir="$sandbox/backups"
+    mkdir -p "$bin" "$logdir" "$backupdir"
+
+    cat > "$bin/adb" <<EOF
+#!/bin/sh
+printf '%s\n' "\$*" >> "$logdir/adb_calls.log"
+if [ "\$1" = "start-server" ]; then
+    exit 0
+fi
+if [ "\$1" = "devices" ]; then
+    if [ "\${ADB_MOCK_STATE:-device}" = "unauthorized" ]; then
+        printf 'List of devices attached\nXIAOMI12345\tunauthorized\n'
+    elif [ "\${ADB_MOCK_STATE:-device}" = "none" ]; then
+        printf 'List of devices attached\n\n'
+    else
+        printf 'List of devices attached\nXIAOMI12345\tdevice\n'
+    fi
+    exit 0
+fi
+if [ "\$1" = "-s" ]; then
+    shift 2
+fi
+if [ "\$1" = "shell" ]; then
+    shift
+    case "\$*" in
+        "getprop ro.product.manufacturer") printf 'Xiaomi\r\n' ;;
+        "getprop ro.product.model")        printf '24031PN60G\r\n' ;;
+        "getprop ro.build.version.release") printf '15\r\n' ;;
+        "getprop ro.miui.ui.version.name") printf 'V816\r\n' ;;
+        "pm list packages --user 0"|"pm list packages")
+            printf 'package:com.miui.msa.global\r\n'
+            printf 'package:com.miui.analytics\r\n'
+            printf 'package:com.google.android.adservices.api\r\n'
+            printf 'package:android.autoinstalls.config.Xiaomi.qssi\r\n'
+            printf 'package:com.microsoftsdk.crossdeviceservicebroker\r\n'
+            printf 'package:com.google.android.youtube\r\n'
+            printf 'package:com.miui.cloudservice\r\n'
+            printf 'package:com.android.contacts\r\n'
+            printf 'package:com.android.phone\r\n'
+            printf 'package:com.android.phone.cust.overlay.miui\r\n'
+            printf 'package:com.whatsapp\r\n'
+            ;;
+        "pm uninstall --user 0 "*)
+            pkg=\${4#--user 0 }
+            for arg in "\$@"; do last="\$arg"; done
+            printf '%s\n' "\$last" >> "$logdir/uninstalled.log"
+            printf 'Success\r\n'
+            ;;
+        "cmd package install-existing --user 0 "*)
+            for arg in "\$@"; do last="\$arg"; done
+            printf '%s\n' "\$last" >> "$logdir/restored.log"
+            printf 'Package %s installed for user: 0\r\n' "\$last"
+            ;;
+        "cmd package compile "*)
+            printf '%s\n' "\$*" >> "$logdir/dexopt.log"
+            printf 'Success\r\n'
+            ;;
+        "cmd package bg-dexopt-job")
+            printf '%s\n' "\$*" >> "$logdir/dexopt.log"
+            printf 'Success\r\n'
+            ;;
+    esac
+    exit 0
+fi
+exit 0
+EOF
+    chmod +x "$bin/adb"
+    printf '%s' "$sandbox"
+}
+
 # ── Test Cases ───────────────────────────────────────────────────────────────
 
 test_syntax_all_scripts() {
-    for script in clean.sh aggressive-clean.sh cleanup.sh tests/run_tests.sh; do
+    for script in clean.sh aggressive-clean.sh cleanup.sh debloat.sh tests/run_tests.sh; do
         if sh -n "$REPO_DIR/$script" 2>/dev/null; then
             pass "sh -n syntax valid: $script"
         else
@@ -316,7 +391,6 @@ EOF
     # Non-dry-run as non-root with missing su fails cleanly
     out_fail=$(PATH="$bin:/bin:/usr/bin" sh "$REPO_DIR/clean.sh" --root "$root" 2>&1)
     rc_fail=$?
-    # Note: host might have /usr/bin/su; override su explicitly as non-executable or check exit
     if [ "$rc_fail" -eq 0 ] && command -v su >/dev/null 2>&1; then
         pass "Host su present; testing mocked su elevation path directly"
     fi
@@ -488,6 +562,125 @@ EOF
     assert_exists "$root/data/dalvik-cache/arm64/boot.oat" "Dalvik skipped via --no-dalvik"
 }
 
+test_bloatware_catalog_parity() {
+    tsv_count=$(grep -v '^[[:space:]]*#' "$REPO_DIR/bloatware-xiaomi-global.tsv" | grep -c '.')
+    assert_eq "$tsv_count" "72" "bloatware-xiaomi-global.tsv contains all 72 catalog entries"
+
+    # Ensure embedded catalog in debloat.sh stays identical to bloatware-xiaomi-global.tsv
+    tsv_clean="$TEST_BASE/tsv_clean.txt"
+    sh_clean="$TEST_BASE/sh_clean.txt"
+    ps_clean="$TEST_BASE/ps_clean.txt"
+
+    grep -v '^[[:space:]]*#' "$REPO_DIR/bloatware-xiaomi-global.tsv" | grep '.' > "$tsv_clean"
+    awk '/^emit_embedded_catalog\(\)/{flag=1;next}/^EOF$/{if(flag){flag=0}} flag && !/^    cat/{print}' "$REPO_DIR/debloat.sh" > "$sh_clean"
+    awk '/^function Get-EmbeddedCatalog/{flag=1;next}/^'\''@ -split/{if(flag){flag=0}} flag && !/^    return @'\''/{print}' "$REPO_DIR/debloat.ps1" > "$ps_clean"
+
+    if cmp -s "$tsv_clean" "$sh_clean"; then
+        pass "debloat.sh embedded catalog matches bloatware-xiaomi-global.tsv"
+    else
+        fail "debloat.sh embedded catalog drifted from bloatware-xiaomi-global.tsv"
+    fi
+    if cmp -s "$tsv_clean" "$ps_clean"; then
+        pass "debloat.ps1 embedded catalog matches bloatware-xiaomi-global.tsv"
+    else
+        fail "debloat.ps1 embedded catalog drifted from bloatware-xiaomi-global.tsv"
+    fi
+}
+
+test_debloat_dry_run_and_safe_tier() {
+    sb=$(setup_adb_sandbox "debloat_safe")
+    bin="$sb/bin"
+    logdir="$sb/logs"
+    backupdir="$sb/backups"
+
+    # Dry-run test
+    out_dry=$(NO_COLOR=1 DEBLOAT_LOG_DIR="$backupdir" PATH="$bin:$PATH" sh "$REPO_DIR/debloat.sh" --dry-run --tier safe 2>&1)
+    rc_dry=$?
+    assert_eq "$rc_dry" "0" "debloat.sh --dry-run --tier safe exits 0"
+    assert_contains "$out_dry" "com.miui.msa.global" "Dry-run detects msa"
+    assert_contains "$out_dry" "android.autoinstalls.config.Xiaomi.qssi" "Dry-run detects PAI prefix match"
+    assert_not_contains "$out_dry" "com.google.android.youtube" "Dry-run safe tier excludes ecosystem apps"
+    assert_not_contains "$out_dry" "com.android.phone" "Dry-run never includes core com.android.phone"
+    assert_not_exists "$logdir/uninstalled.log" "Dry-run executes zero uninstalls"
+    assert_not_exists "$logdir/dexopt.log" "Dry-run executes zero dexopt commands"
+
+    # Safe tier execution + speed-profile dexopt
+    out_run=$(NO_COLOR=1 DEBLOAT_LOG_DIR="$backupdir" PATH="$bin:$PATH" sh "$REPO_DIR/debloat.sh" --tier safe --yes 2>&1)
+    rc_run=$?
+    assert_eq "$rc_run" "0" "debloat.sh --tier safe --yes exits 0"
+    assert_exists "$logdir/uninstalled.log" "Uninstall log created"
+    assert_exists "$backupdir/debloat-backup-latest.txt" "Backup manifest saved"
+    assert_exists "$logdir/dexopt.log" "Dex optimization executed"
+
+    uninst=$(cat "$logdir/uninstalled.log")
+    dexlog=$(cat "$logdir/dexopt.log")
+    assert_contains "$uninst" "com.miui.msa.global" "Safe tier uninstalled msa"
+    assert_contains "$uninst" "com.miui.analytics" "Safe tier uninstalled analytics"
+    assert_contains "$uninst" "com.google.android.adservices.api" "Safe tier uninstalled Ad Privacy"
+    assert_contains "$uninst" "android.autoinstalls.config.Xiaomi.qssi" "Safe tier uninstalled PAI"
+    assert_contains "$uninst" "com.microsoftsdk.crossdeviceservicebroker" "Safe tier uninstalled MS cross-device broker"
+    assert_not_contains "$uninst" "com.google.android.youtube" "Safe tier preserved YouTube (ecosystem)"
+    assert_not_contains "$uninst" "com.android.contacts" "Safe tier preserved Contacts (caution)"
+    assert_not_contains "$uninst" "com.android.phone" "Safe tier preserved com.android.phone"
+    assert_not_contains "$uninst" "com.whatsapp" "Safe tier preserved third-party WhatsApp"
+    assert_contains "$dexlog" "compile -m speed-profile -a" "Default dexopt runs speed-profile"
+}
+
+test_debloat_all_tier_phone_protection_and_restore() {
+    sb=$(setup_adb_sandbox "debloat_all")
+    bin="$sb/bin"
+    logdir="$sb/logs"
+    backupdir="$sb/backups"
+
+    out=$(NO_COLOR=1 DEBLOAT_LOG_DIR="$backupdir" PATH="$bin:$PATH" sh "$REPO_DIR/debloat.sh" --tier all --dex-mode bg-dexopt --yes 2>&1)
+    rc=$?
+    assert_eq "$rc" "0" "debloat.sh --tier all --yes exits 0"
+
+    uninst=$(cat "$logdir/uninstalled.log")
+    dexlog=$(cat "$logdir/dexopt.log")
+    assert_contains "$uninst" "com.google.android.youtube" "All tier includes ecosystem apps"
+    assert_contains "$uninst" "com.android.contacts" "All tier includes caution apps when explicitly requested"
+    assert_contains "$uninst" "com.android.phone.cust.overlay.miui" "All tier matches telephony overlay subpackage"
+    # Ensure exact line 'com.android.phone' is NEVER in uninstalled.log
+    if grep -Fxq "com.android.phone" "$logdir/uninstalled.log"; then
+        fail "Core com.android.phone MUST NEVER be uninstalled"
+    else
+        pass "Core com.android.phone strictly protected even in --tier all"
+    fi
+    assert_not_contains "$uninst" "com.whatsapp" "Third-party apps never touched"
+    assert_contains "$dexlog" "bg-dexopt-job" "Ran bg-dexopt-job when --dex-mode bg-dexopt specified"
+
+    # Test --restore from saved backup manifest
+    out_res=$(NO_COLOR=1 DEBLOAT_LOG_DIR="$backupdir" PATH="$bin:$PATH" sh "$REPO_DIR/debloat.sh" --restore "$backupdir/debloat-backup-latest.txt" 2>&1)
+    rc_res=$?
+    assert_eq "$rc_res" "0" "debloat.sh --restore exits 0"
+    assert_exists "$logdir/restored.log" "Restore log created"
+    restored=$(cat "$logdir/restored.log")
+    assert_contains "$restored" "com.miui.msa.global" "Restore re-installed msa"
+    assert_contains "$restored" "com.android.contacts" "Restore re-installed contacts"
+}
+
+test_debloat_unauthorized_and_standalone() {
+    sb=$(setup_adb_sandbox "debloat_auth")
+    bin="$sb/bin"
+    backupdir="$sb/backups"
+
+    # Unauthorized device under --yes fails cleanly with helpful message
+    out_unauth=$(NO_COLOR=1 ADB_MOCK_STATE=unauthorized DEBLOAT_LOG_DIR="$backupdir" PATH="$bin:$PATH" sh "$REPO_DIR/debloat.sh" --tier safe --yes 2>&1)
+    rc_unauth=$?
+    assert_eq "$rc_unauth" "1" "debloat.sh exits 1 when device is unauthorized in non-interactive mode"
+    assert_contains "$out_unauth" "UNAUTHORIZED" "Reports unauthorized state clearly"
+
+    # Standalone copy (without adjacent TSV) still works using embedded catalog
+    standalone_dir="$sb/standalone"
+    mkdir -p "$standalone_dir"
+    cp "$REPO_DIR/debloat.sh" "$standalone_dir/debloat.sh"
+    out_sa=$(NO_COLOR=1 DEBLOAT_LOG_DIR="$backupdir" PATH="$bin:$PATH" sh "$standalone_dir/debloat.sh" --dry-run --tier safe 2>&1)
+    rc_sa=$?
+    assert_eq "$rc_sa" "0" "Standalone debloat.sh without adjacent TSV exits 0"
+    assert_contains "$out_sa" "com.miui.msa.global" "Standalone fallback catalog matches msa"
+}
+
 # ── Execute All Tests ────────────────────────────────────────────────────────
 printf '=== android-root-cleaner test suite ===\n'
 
@@ -498,6 +691,10 @@ run_test "aggressive-clean.sh --no-reboot & --yes" test_aggressive_clean
 run_test "cleanup.sh --dry-run, flags & non-root guard" test_cleanup_dry_run_and_flags
 run_test "cleanup.sh full cleanup, spaces/dotfiles & orphan matching" test_cleanup_full_run_and_orphan_safety
 run_test "cleanup.sh pm failure safety guard & --no-dalvik" test_cleanup_pm_failure_guard
+run_test "bloatware catalog parity across TSV, sh, and ps1" test_bloatware_catalog_parity
+run_test "debloat.sh dry-run & safe tier + dexopt" test_debloat_dry_run_and_safe_tier
+run_test "debloat.sh all tier, core protection & restore" test_debloat_all_tier_phone_protection_and_restore
+run_test "debloat.sh unauthorized guard & standalone fallback" test_debloat_unauthorized_and_standalone
 
 printf '\n=== Summary ===\n'
 printf 'Tests run: %d | Assertions passed: %d | Assertions failed: %d\n' \
