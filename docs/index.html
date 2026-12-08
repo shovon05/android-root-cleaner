@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Android Root Cleaner — Xiaomi Global Debloat &amp; Dexopt Studio</title>
+  <meta name="description" content="Browse all 72 Xiaomi Global MIUI/HyperOS bloatware packages, build custom ADB debloat commands, optimize ART bytecode, and clean rooted Android caches.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F6F7F9;
+      --surface: #FFFFFF;
+      --surface-subtle: #F0F3F7;
+      --ink: #171B21;
+      --muted: #5A6472;
+      --border: #DCE1E8;
+      --accent: #E85D04;
+      --accent-hover: #CC5002;
+      --accent-soft: #FFF1E8;
+      --safe-ink: #146C43;
+      --safe-bg: #E8F5EE;
+      --eco-ink: #1D4ED8;
+      --eco-bg: #EEF4FF;
+      --caution-ink: #B45309;
+      --caution-bg: #FEF3C7;
+      --code-bg: #161B22;
+      --code-ink: #E6EDF3;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top bar */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 60px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .brand-mark {
+      width: 10px;
+      height: 22px;
+      border-radius: 3px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .topnav a { color: var(--muted); }
+    .topnav a:hover { color: var(--ink); text-decoration: none; }
+    .topnav .gh-link {
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .topnav .gh-link:hover { border-color: var(--ink); }
+
+    /* Hero */
+    .hero {
+      padding: 40px 0 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+      gap: 32px;
+      align-items: end;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      max-width: 18ch;
+    }
+    .hero-lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 62ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { border-color: var(--ink); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .stat-cell {
+      padding: 14px 16px;
+      border-right: 1px solid var(--border);
+    }
+    .stat-cell:last-child { border-right: none; }
+    .stat-val {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .stat-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* 4-step genuine sequence strip */
+    .steps-strip {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .step-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      background: var(--bg);
+    }
+    .step-num {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .step-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin: 0 0 4px;
+    }
+    .step-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Main Workbench */
+    .workbench {
+      padding: 32px 0 48px;
+    }
+    .workbench-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    /* Filter Toolbar */
+    .toolbar {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      flex: 1 1 260px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    .search-input:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+      outline: none;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .pill:hover { color: var(--ink); border-color: var(--ink); }
+    .pill.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+    .vendor-select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--sans);
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    .selection-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* Package Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13.5px;
+    }
+    thead th {
+      background: var(--surface-subtle);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FAFBFD; }
+    tbody tr.is-selected { background: #FFFBF7; }
+
+    .chk-cell { width: 38px; padding-right: 4px; }
+    .chk-cell input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin-top: 2px;
+    }
+    .app-name {
+      font-weight: 600;
+      color: var(--ink);
+      display: block;
+    }
+    .app-purpose {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      max-width: 48ch;
+    }
+    .pkg-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--surface-subtle);
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+      margin: 1px 0;
+      word-break: break-all;
+    }
+    .tier-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tier-safe { color: var(--safe-ink); background: var(--safe-bg); }
+    .tier-ecosystem { color: var(--eco-ink); background: var(--eco-bg); }
+    .tier-caution { color: var(--caution-ink); background: var(--caution-bg); }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Sticky Command Builder */
+    .builder {
+      position: sticky;
+      top: 20px;
+      padding: 18px;
+    }
+    .builder-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .builder-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .builder-count {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .field-group { margin-bottom: 14px; }
+    .field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .seg-btn {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .dex-select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--sans);
+      font-size: 13.5px;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    .cmd-box {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      max-height: 260px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 0 0 12px;
+    }
+    .builder-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .builder-actions .btn { flex: 1; }
+    .caution-callout {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--caution-bg);
+      color: #78350F;
+      font-size: 12.5px;
+      display: none;
+    }
+    .caution-callout.visible { display: block; }
+
+    /* Secondary sections */
+    .section {
+      padding: 36px 0;
+      border-top: 1px solid var(--border);
+    }
+    .section h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      margin: 0 0 20px;
+      color: var(--muted);
+      max-width: 68ch;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .info-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .info-block h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .info-block p, .info-block li {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .info-block ol, .info-block ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+    .info-block li { margin-bottom: 5px; }
+    .mini-code {
+      display: block;
+      margin-top: 10px;
+      padding: 9px 11px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 24px 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid, .workbench-layout, .two-col, .three-col {
+        grid-template-columns: 1fr;
+      }
+      .steps-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .builder { position: static; }
+    }
+    @media (max-width: 560px) {
+      .steps-strip { grid-template-columns: 1fr; }
+      .hero-stats { grid-template-columns: 1fr; }
+      .stat-cell { border-right: none; border-bottom: 1px solid var(--border); }
+      .stat-cell:last-child { border-bottom: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Android Root Cleaner</span>
+      </div>
+      <nav class="topnav" aria-label="Primary">
+        <a href="#catalog">72-App Catalog</a>
+        <a href="#setup">Phone Setup</a>
+        <a href="#root-cleaners">Root Cache Cleaners</a>
+        <a class="gh-link" href="https://github.com/shovon05/android-root-cleaner" target="_blank" rel="noopener">GitHub v1.0.0</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <h1>Clean Xiaomi Global bloatware over USB, no root needed.</h1>
+          <p class="hero-lead">
+            Inspect all 72 MIUI and HyperOS preinstalled packages, remove telemetry and ad services safely for user 0, run ART bytecode optimization, and restore any app in one command.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#catalog">Build Debloat Command</a>
+            <a class="btn" href="https://github.com/shovon05/android-root-cleaner/releases/tag/v1.0.0" target="_blank" rel="noopener">Download Release v1.0.0</a>
+          </div>
+        </div>
+        <div class="hero-stats" aria-label="Catalog breakdown">
+          <div class="stat-cell">
+            <span class="stat-val">41</span>
+            <span class="stat-desc">Safe bloatware</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-val">23</span>
+            <span class="stat-desc">Optional ecosystem</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-val">8</span>
+            <span class="stat-desc">Caution core apps</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="steps-strip" aria-label="4-step workflow">
+        <div class="step-item">
+          <span class="step-num">Step 1</span>
+          <p class="step-title">Install ADB</p>
+          <p class="step-desc">Install Android Platform Tools on macOS, Windows, or Linux.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">Step 2</span>
+          <p class="step-title">Approve USB Debugging</p>
+          <p class="step-desc">Enable USB debugging on Xiaomi and tap Allow on the phone prompt.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">Step 3</span>
+          <p class="step-title">Run Debloater</p>
+          <p class="step-desc">Run <code>debloat.sh</code> or <code>debloat.ps1</code> with backup saved automatically.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">Step 4</span>
+          <p class="step-title">Optimize ART / Dex</p>
+          <p class="step-desc">Compile app bytecode (<code>speed-profile</code> or <code>speed</code>) for snappy launches.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="workbench" id="catalog">
+    <div class="container workbench-layout">
+      <!-- Left: Filterable 72-App Table -->
+      <section class="panel" aria-label="Xiaomi Global Bloatware Catalog">
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <input id="searchInput" class="search-input" type="search" placeholder="Search app name, package (e.g. com.miui.msa.global), or purpose..." aria-label="Search packages">
+            <select id="vendorFilter" class="vendor-select" aria-label="Filter by vendor">
+              <option value="all">All vendors</option>
+              <option value="xiaomi">Xiaomi / MIUI</option>
+              <option value="google">Google / Android</option>
+              <option value="meta">Meta / Facebook</option>
+              <option value="microsoft">Microsoft</option>
+              <option value="qualcomm">Qualcomm</option>
+            </select>
+          </div>
+          <div class="toolbar-row">
+            <div class="filter-pills" role="group" aria-label="Filter by tier">
+              <button type="button" class="pill active" data-tier="all">All (72)</button>
+              <button type="button" class="pill" data-tier="safe">Safe (41)</button>
+              <button type="button" class="pill" data-tier="ecosystem">Ecosystem (23)</button>
+              <button type="button" class="pill" data-tier="caution">Caution (8)</button>
+            </div>
+            <div class="selection-actions">
+              <button type="button" class="link-btn" id="btnSelectSafe">Select Safe (41)</button>
+              <button type="button" class="link-btn" id="btnSelectVisible">Select visible</button>
+              <button type="button" class="link-btn" id="btnClearAll">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="chk-cell"><input type="checkbox" id="chkAllVisible" aria-label="Toggle all visible packages"></th>
+                <th>App Name &amp; Purpose</th>
+                <th>Android Package Name(s)</th>
+                <th>Tier</th>
+              </tr>
+            </thead>
+            <tbody id="catalogBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state" hidden>No matching packages found. Try clearing your search or vendor filter.</div>
+        </div>
+      </section>
+
+      <!-- Right: Live Command Builder -->
+      <aside class="panel builder" aria-label="Command Builder">
+        <div class="builder-head">
+          <h2 class="builder-title">Command Builder</h2>
+          <span class="builder-count" id="selectedSummary">41 apps selected</span>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Target Environment</span>
+          <div class="seg-tabs" role="tablist" aria-label="Command target">
+            <button type="button" class="seg-btn active" data-mode="sh">Mac / Linux</button>
+            <button type="button" class="seg-btn" data-mode="ps1">Windows</button>
+            <button type="button" class="seg-btn" data-mode="adb">Direct ADB</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="dexModeSelect">ART / Dex Optimization</label>
+          <select id="dexModeSelect" class="dex-select">
+            <option value="speed-profile" selected>speed-profile (Recommended balance)</option>
+            <option value="speed">speed (Full AOT — fastest launches)</option>
+            <option value="bg-dexopt">bg-dexopt (Android native background job)</option>
+            <option value="none">Skip dex optimization</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Ready-to-run command</span>
+          <pre class="cmd-box" id="commandOutput"></pre>
+        </div>
+
+        <div class="builder-actions">
+          <button type="button" class="btn btn-primary" id="btnCopyCmd">Copy Command</button>
+          <button type="button" class="btn" id="btnDryRunToggle">Preview Only: Off</button>
+        </div>
+
+        <div class="caution-callout" id="cautionCallout">
+          Caution packages selected. Install replacement apps for Dialer, SMS, Gallery, or Package Installer before uninstalling. Core <code>com.android.phone</code> is always protected.
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <section class="section" id="setup">
+    <div class="container">
+      <h2>Phone &amp; Computer Setup</h2>
+      <p class="section-sub">New to ADB? Follow these two checklists once before running the script.</p>
+      <div class="two-col">
+        <div class="info-block">
+          <h3>On Your Computer (macOS / Windows / Linux)</h3>
+          <p>Install Android Platform Tools, then run the interactive script:</p>
+          <code class="mini-code"># macOS
+brew install android-platform-tools && sh debloat.sh
+
+# Windows PowerShell
+winget install Google.PlatformTools; .\debloat.ps1
+
+# Ubuntu / Debian
+sudo apt update && sudo apt install -y android-tools-adb && sh debloat.sh</code>
+        </div>
+        <div class="info-block">
+          <h3>On Your Xiaomi Phone (MIUI / HyperOS)</h3>
+          <ol>
+            <li>Open <strong>Settings &rarr; About phone</strong> and tap <strong>OS version</strong> (or MIUI version) <strong>7 times</strong>.</li>
+            <li>Go to <strong>Settings &rarr; Additional settings &rarr; Developer options</strong>.</li>
+            <li>Enable <strong>USB debugging</strong> and <strong>USB debugging (Security settings)</strong>.</li>
+            <li>Plug in USB (File Transfer mode) and tap <strong>Allow</strong> on the computer authorization dialog.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="root-cleaners">
+    <div class="container">
+      <h2>On-Device Root Cache Cleaners</h2>
+      <p class="section-sub">For rooted devices (Magisk, KernelSU, APatch), run these POSIX shell scripts directly on-device via Termux or ADB root shell.</p>
+      <div class="three-col">
+        <div class="info-block">
+          <h3>clean.sh</h3>
+          <p>Fast standard cleanup of app caches, <code>/cache</code> leftovers, thumbnails (keeping <code>.nomedia</code>), OTA files, and empty SD card directories. No Dalvik wipe or reboot.</p>
+          <code class="mini-code">su -c "sh clean.sh --dry-run"</code>
+        </div>
+        <div class="info-block">
+          <h3>aggressive-clean.sh</h3>
+          <p>Deep cleanup plus ANR traces, crash tombstones, and <code>/data/dalvik-cache</code> wipe, followed by <code>sync</code> and reboot (supports <code>--no-reboot</code>).</p>
+          <code class="mini-code">su -c "sh aggressive-clean.sh --no-reboot"</code>
+        </div>
+        <div class="info-block">
+          <h3>cleanup.sh</h3>
+          <p>Verbose 8-section cleaner with before/after <code>df</code> free space, size estimates, download temp cleanup, and guarded orphaned app data removal.</p>
+          <code class="mini-code">su -c "sh cleanup.sh --dry-run"</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>MIT License &copy; 2026 shovon05 &mdash; android-root-cleaner</span>
+      <span>
+        <a href="https://github.com/shovon05/android-root-cleaner" target="_blank" rel="noopener">Repository</a>
+        &nbsp;/&nbsp;
+        <a href="https://github.com/shovon05/android-root-cleaner/blob/main/bloatware-xiaomi-global.tsv" target="_blank" rel="noopener">Raw TSV Catalog</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    const APPS = [
+      // Safe (41)
+      { id: 1, tier: "safe", vendor: "google", name: "Ad Privacy", pkgs: ["com.google.android.adservices.api", "com.google.android.adservices.*"], note: "Google Privacy Sandbox ad topics and measurement APIs" },
+      { id: 2, tier: "safe", vendor: "xiaomi", name: "AI Services", pkgs: ["com.miui.aiservice"], note: "Xiaomi on-device AI features backend" },
+      { id: 3, tier: "safe", vendor: "xiaomi", name: "AI Subtitles", pkgs: ["com.xiaomi.aiasst.vision"], note: "Real-time AI captions/subtitles for audio and video" },
+      { id: 4, tier: "safe", vendor: "xiaomi", name: "Analytics", pkgs: ["com.miui.analytics"], note: "Xiaomi usage and telemetry data collection" },
+      { id: 5, tier: "safe", vendor: "google", name: "Android Setup", pkgs: ["com.google.android.setupwizard"], note: "Initial device setup wizard (only needed after factory reset)" },
+      { id: 6, tier: "safe", vendor: "google", name: "Android Switch", pkgs: ["com.google.android.apps.restore", "com.google.android.apps.pixelmigrate", "com.google.android.apps.setupwizard.searchselector"], note: "Data transfer/migration from an old phone" },
+      { id: 7, tier: "safe", vendor: "xiaomi", name: "App finder", pkgs: ["com.miui.appfinder"], note: "Xiaomi app search tool" },
+      { id: 8, tier: "safe", vendor: "xiaomi", name: "App vault", pkgs: ["com.miui.globalminusscreen"], note: "Xiaomi home-screen left-page widgets and shortcuts" },
+      { id: 9, tier: "safe", vendor: "xiaomi", name: "Bullet screen notifications", pkgs: ["com.miui.barrage"], note: "Floating bullet notifications while gaming or watching video" },
+      { id: 10, tier: "safe", vendor: "xiaomi", name: "Cleaner", pkgs: ["com.miui.cleaner"], note: "Xiaomi storage/junk cleaner (contains ads/telemetry)" },
+      { id: 11, tier: "safe", vendor: "google", name: "Google Events Service", pkgs: ["com.google.android.events.*"], note: "Google background events system component" },
+      { id: 12, tier: "safe", vendor: "microsoft", name: "Cross-Device Service Broker", pkgs: ["com.microsoftsdk.crossdeviceservicebroker", "com.microsoftsdk.crossdevice*"], note: "Microsoft cross-device SDK broker for Link to Windows" },
+      { id: 13, tier: "safe", vendor: "microsoft", name: "Device Integration Service", pkgs: ["com.microsoft.deviceintegrationservice", "com.microsoft.crossdevice*"], note: "Microsoft Phone Link / Link to Windows OS integration" },
+      { id: 14, tier: "safe", vendor: "google", name: "Digital Wellbeing", pkgs: ["com.google.android.apps.wellbeing"], note: "Screen time, app timers, and focus mode" },
+      { id: 15, tier: "safe", vendor: "xiaomi", name: "Feedback", pkgs: ["com.miui.bugreport"], note: "Send bug reports and feedback to Xiaomi" },
+      { id: 16, tier: "safe", vendor: "xiaomi", name: "Game Center", pkgs: ["com.xiaomi.glb"], note: "Xiaomi games hub and launcher" },
+      { id: 17, tier: "safe", vendor: "xiaomi", name: "GetApps", pkgs: ["com.xiaomi.mipicks"], note: "Xiaomi app store" },
+      { id: 18, tier: "safe", vendor: "google", name: "Google One Time Init", pkgs: ["com.google.android.onetimeinitializer"], note: "One-time Google initialization tasks after setup" },
+      { id: 19, tier: "safe", vendor: "google", name: "Google Partner Setup", pkgs: ["com.google.android.partnersetup"], note: "Partner/OEM setup and configuration for Google services" },
+      { id: 20, tier: "safe", vendor: "google", name: "Google TV", pkgs: ["com.google.android.videos"], note: "Google TV app for movies and shows" },
+      { id: 21, tier: "safe", vendor: "xiaomi", name: "Heart rate", pkgs: ["com.mi.healthglobal"], note: "Xiaomi Health / heart-rate measurement" },
+      { id: 22, tier: "safe", vendor: "google", name: "Hey Google Hotword", pkgs: ["com.android.hotwordenrollment.xgoogle", "com.google.android.hotwordenrollment.xgoogle"], note: "Hey Google voice trigger enrollment" },
+      { id: 23, tier: "safe", vendor: "microsoft", name: "Link to Windows", pkgs: ["com.microsoft.appmanager"], note: "Link your phone to a Windows PC (Phone Link)" },
+      { id: 24, tier: "safe", vendor: "google", name: "Market Feedback Agent", pkgs: ["com.google.android.feedback"], note: "Google Play feedback and survey agent" },
+      { id: 25, tier: "safe", vendor: "xiaomi", name: "MConnService", pkgs: ["com.miui.vsimcore"], note: "Xiaomi virtual SIM / roaming connectivity service" },
+      { id: 26, tier: "safe", vendor: "meta", name: "Meta App Installer", pkgs: ["com.facebook.system"], note: "Meta/Facebook preinstalled app installer stub" },
+      { id: 27, tier: "safe", vendor: "meta", name: "Meta App Manager", pkgs: ["com.facebook.appmanager"], note: "Meta preinstalled app updater and manager" },
+      { id: 28, tier: "safe", vendor: "meta", name: "Meta Services", pkgs: ["com.facebook.services"], note: "Meta background services for Facebook apps" },
+      { id: 29, tier: "safe", vendor: "xiaomi", name: "Mi Browser", pkgs: ["com.mi.globalbrowser"], note: "Xiaomi web browser" },
+      { id: 30, tier: "safe", vendor: "xiaomi", name: "Mi Video", pkgs: ["com.miui.videoplayer"], note: "Xiaomi video player" },
+      { id: 31, tier: "safe", vendor: "xiaomi", name: "msa", pkgs: ["com.miui.msa.global"], note: "MIUI System Ads (MSA) ad delivery daemon" },
+      { id: 32, tier: "safe", vendor: "xiaomi", name: "Music", pkgs: ["com.miui.player"], note: "Xiaomi music player" },
+      { id: 33, tier: "safe", vendor: "google", name: "OK Google Hotword", pkgs: ["com.android.hotwordenrollment.okgoogle", "com.google.android.hotwordenrollment.okgoogle"], note: "OK Google voice trigger enrollment" },
+      { id: 34, tier: "safe", vendor: "google", name: "PAI (Play Auto Installs)", pkgs: ["android.autoinstalls.config.*"], note: "Auto-installs OEM/carrier partner apps during setup" },
+      { id: 35, tier: "safe", vendor: "xiaomi", name: "Quick ball", pkgs: ["com.miui.touchassistant"], note: "Floating shortcut ball" },
+      { id: 36, tier: "safe", vendor: "xiaomi", name: "Services & feedback", pkgs: ["com.miui.miservice"], note: "Xiaomi help, support, and feedback app" },
+      { id: 37, tier: "safe", vendor: "google", name: "System parental controls", pkgs: ["com.google.android.gms.supervision"], note: "Google Family Link system parental controls" },
+      { id: 38, tier: "safe", vendor: "xiaomi", name: "Xiaomi HyperAI Engine", pkgs: ["com.xiaomi.aicr"], note: "HyperAI background engine for Xiaomi AI features" },
+      { id: 39, tier: "safe", vendor: "qualcomm", name: "XRCB", pkgs: ["com.qualcomm.qti.xrcb"], note: "Qualcomm XR (extended reality) component" },
+      { id: 40, tier: "safe", vendor: "qualcomm", name: "XRVD", pkgs: ["com.qualcomm.qti.xrvd.service"], note: "Qualcomm XR video/display diagnostic service" },
+      { id: 41, tier: "safe", vendor: "xiaomi", name: "Yellow pages", pkgs: ["com.miui.yellowpage"], note: "Xiaomi caller ID and business directory" },
+
+      // Ecosystem (23)
+      { id: 42, tier: "ecosystem", vendor: "google", name: "Android Accessibility Suite", pkgs: ["com.google.android.marvin.talkback"], note: "Google TalkBack and accessibility suite" },
+      { id: 43, tier: "ecosystem", vendor: "google", name: "Android Auto", pkgs: ["com.google.android.projection.gearhead"], note: "Phone projection to car head units" },
+      { id: 44, tier: "ecosystem", vendor: "google", name: "Android System Intelligence", pkgs: ["com.google.android.as"], note: "Smart suggestions, Now Playing, Live Caption, Smart Reply" },
+      { id: 45, tier: "ecosystem", vendor: "xiaomi", name: "Backup", pkgs: ["com.miui.backup"], note: "Xiaomi local backup and restore" },
+      { id: 46, tier: "ecosystem", vendor: "xiaomi", name: "Bokeh", pkgs: ["com.miui.extraphoto"], note: "Camera portrait/background-blur effects" },
+      { id: 47, tier: "ecosystem", vendor: "google", name: "Chrome", pkgs: ["com.android.chrome"], note: "Google Chrome web browser" },
+      { id: 48, tier: "ecosystem", vendor: "xiaomi", name: "Cloud backup", pkgs: ["com.miui.cloudbackup"], note: "Backs up phone data to Xiaomi Cloud" },
+      { id: 49, tier: "ecosystem", vendor: "google", name: "Google Health System", pkgs: ["com.google.android.healthconnect.controller", "com.google.android.health.connect.backuprestore", "com.google.android.health.*"], note: "Google Health Connect system controller and backup" },
+      { id: 50, tier: "ecosystem", vendor: "xiaomi", name: "Xiaomi Cloud SDK", pkgs: ["com.xiaomi.micloud.sdk"], note: "Xiaomi Cloud SDK component" },
+      { id: 51, tier: "ecosystem", vendor: "google", name: "Cross-Device Services", pkgs: ["com.google.ambient.streaming", "com.google.android.stream*"], note: "Google cross-device app streaming, call casting, and sharing" },
+      { id: 52, tier: "ecosystem", vendor: "google", name: "Google One", pkgs: ["com.google.android.apps.subscriptions.red"], note: "Google One storage and subscription management" },
+      { id: 53, tier: "ecosystem", vendor: "google", name: "Health Connect", pkgs: ["com.google.android.apps.healthdata", "com.android.healthconnect.controller"], note: "Shared health/fitness data hub between apps" },
+      { id: 54, tier: "ecosystem", vendor: "xiaomi", name: "Interconnectivity", pkgs: ["com.xiaomi.mirror"], note: "Xiaomi cross-device connectivity (phone/PC/tablet)" },
+      { id: 55, tier: "ecosystem", vendor: "google", name: "Meet", pkgs: ["com.google.android.apps.tachyon"], note: "Google Meet video calling" },
+      { id: 56, tier: "ecosystem", vendor: "xiaomi", name: "Mi Ditto", pkgs: ["com.miui.accessibility"], note: "Xiaomi accessibility service" },
+      { id: 57, tier: "ecosystem", vendor: "xiaomi", name: "MiCloudSync", pkgs: ["com.miui.micloudsync"], note: "Syncs contacts, notes, and data with Xiaomi Cloud" },
+      { id: 58, tier: "ecosystem", vendor: "google", name: "Private Compute Services", pkgs: ["com.google.android.as.oss"], note: "Privacy-preserving ML backend for Android System Intelligence" },
+      { id: 59, tier: "ecosystem", vendor: "google", name: "Switch Access", pkgs: ["com.google.android.accessibility.switchaccess"], note: "Accessibility via external switches or buttons" },
+      { id: 60, tier: "ecosystem", vendor: "google", name: "Terminal", pkgs: ["com.android.virtualization.terminal"], note: "Android Linux virtualization terminal" },
+      { id: 61, tier: "ecosystem", vendor: "google", name: "Work Setup", pkgs: ["com.android.managedprovisioning"], note: "Managed/work profile provisioning (needed for Shelter/Island/Work)" },
+      { id: 62, tier: "ecosystem", vendor: "xiaomi", name: "Xiaomi Cloud", pkgs: ["com.miui.cloudservice"], note: "Xiaomi Cloud account and sync" },
+      { id: 63, tier: "ecosystem", vendor: "google", name: "YouTube", pkgs: ["com.google.android.youtube"], note: "YouTube video app" },
+      { id: 64, tier: "ecosystem", vendor: "google", name: "YouTube Music", pkgs: ["com.google.android.apps.youtube.music"], note: "YouTube Music streaming app" },
+
+      // Caution (8)
+      { id: 65, tier: "caution", vendor: "xiaomi", name: "Telephony Overlay / Subpackage", pkgs: ["com.android.phone.cust.overlay.miui", "com.android.phone.recorder", "com.android.phone.*"], note: "Telephony overlay/customization component (never touches com.android.phone)" },
+      { id: 66, tier: "caution", vendor: "xiaomi", name: "Contacts and dialer", pkgs: ["com.android.contacts"], note: "Default dialer & contacts (install another dialer/contacts app first!)" },
+      { id: 67, tier: "caution", vendor: "xiaomi", name: "Gallery", pkgs: ["com.miui.gallery"], note: "Xiaomi gallery (may break camera thumbnail preview without replacement)" },
+      { id: 68, tier: "caution", vendor: "xiaomi", name: "Media viewer", pkgs: ["com.miui.mediaviewer"], note: "Xiaomi media viewer component used by Gallery/Files" },
+      { id: 69, tier: "caution", vendor: "xiaomi", name: "Messaging", pkgs: ["com.android.mms"], note: "Default SMS/MMS app (install another SMS app first!)" },
+      { id: 70, tier: "caution", vendor: "xiaomi", name: "Package installer", pkgs: ["com.miui.global.packageinstaller"], note: "Default APK installer (removing breaks sideloading without fallback)" },
+      { id: 71, tier: "caution", vendor: "xiaomi", name: "Updater", pkgs: ["com.android.updater"], note: "Xiaomi system OTA updater (removing blocks official MIUI/HyperOS updates)" },
+      { id: 72, tier: "caution", vendor: "xiaomi", name: "Xiaomi SIM Activation Service", pkgs: ["com.xiaomi.simactivate.service"], note: "SIM activation (may affect Find Device, Mi Message, or carrier SMS)" }
+    ];
+
+    const state = {
+      tierFilter: "all",
+      vendorFilter: "all",
+      search: "",
+      cmdMode: "sh",
+      dexMode: "speed-profile",
+      dryRun: false,
+      selected: new Set(APPS.filter(a => a.tier === "safe").map(a => a.id))
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function getFilteredApps() {
+      const q = state.search.trim().toLowerCase();
+      return APPS.filter(app => {
+        if (state.tierFilter !== "all" && app.tier !== state.tierFilter) return false;
+        if (state.vendorFilter !== "all" && app.vendor !== state.vendorFilter) return false;
+        if (!q) return true;
+        return (
+          app.name.toLowerCase().includes(q) ||
+          app.note.toLowerCase().includes(q) ||
+          app.pkgs.some(p => p.toLowerCase().includes(q))
+        );
+      });
+    }
+
+    function inferTierPreset() {
+      const ids = state.selected;
+      const safeIds = APPS.filter(a => a.tier === "safe").map(a => a.id);
+      const ecoIds = APPS.filter(a => a.tier === "safe" || a.tier === "ecosystem").map(a => a.id);
+      const allIds = APPS.map(a => a.id);
+
+      const exactSet = arr => ids.size === arr.length && arr.every(x => ids.has(x));
+      if (exactSet(safeIds)) return "safe";
+      if (exactSet(ecoIds)) return "ecosystem";
+      if (exactSet(allIds)) return "all";
+      return null;
+    }
+
+    function renderTable() {
+      const filtered = getFilteredApps();
+      const tbody = $("catalogBody");
+      const empty = $("emptyState");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = "";
+        empty.hidden = false;
+        $("chkAllVisible").checked = false;
+        return;
+      }
+
+      empty.hidden = true;
+      tbody.innerHTML = filtered.map(app => {
+        const checked = state.selected.has(app.id);
+        const pkgHtml = app.pkgs.map(p => `<code class="pkg-code">${p}</code>`).join(" ");
+        const badgeClass = `tier-${app.tier}`;
+        const badgeLabel = app.tier === "safe" ? "Safe" : app.tier === "ecosystem" ? "Ecosystem" : "Caution";
+        return `
+          <tr class="${checked ? "is-selected" : ""}">
+            <td class="chk-cell"><input type="checkbox" data-id="${app.id}" ${checked ? "checked" : ""} aria-label="Select ${app.name}"></td>
+            <td>
+              <span class="app-name">${app.name}</span>
+              <div class="app-purpose">${app.note}</div>
+            </td>
+            <td>${pkgHtml}</td>
+            <td><span class="tier-badge ${badgeClass}">${badgeLabel}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      const allVisibleSelected = filtered.every(a => state.selected.has(a.id));
+      $("chkAllVisible").checked = allVisibleSelected;
+    }
+
+    function renderBuilder() {
+      const selectedApps = APPS.filter(a => state.selected.has(a.id));
+      const hasCaution = selectedApps.some(a => a.tier === "caution");
+      $("selectedSummary").textContent = `${selectedApps.length} app${selectedApps.length === 1 ? "" : "s"} selected`;
+      $("cautionCallout").classList.toggle("visible", hasCaution);
+
+      const preset = inferTierPreset();
+      const dexFlagSh = state.dexMode === "none" ? "--no-dexopt" : `--dex-mode ${state.dexMode}`;
+      const dexFlagPs = state.dexMode === "none" ? "-NoDexopt" : `-DexMode ${state.dexMode}`;
+      const drySh = state.dryRun ? " --dry-run" : "";
+      const dryPs = state.dryRun ? " -DryRun" : "";
+
+      let out = "";
+      if (state.cmdMode === "sh") {
+        if (selectedApps.length === 0) {
+          out = state.dexMode === "none"
+            ? "# Select at least one app or choose a dexopt mode."
+            : `sh debloat.sh --dex-only ${dexFlagSh}${drySh}`;
+        } else if (preset) {
+          out = `sh debloat.sh --tier ${preset} ${dexFlagSh}${drySh}`;
+        } else {
+          const exactPkgs = selectedApps.flatMap(a => a.pkgs).filter(p => !p.includes("*"));
+          const dexCmd = state.dexMode === "none"
+            ? ""
+            : state.dexMode === "bg-dexopt"
+              ? `\nadb shell cmd package bg-dexopt-job`
+              : `\nadb shell cmd package compile -m ${state.dexMode} -a`;
+          const prefix = state.dryRun ? "echo [DRY-RUN] " : "";
+          out = `# Custom selection (${selectedApps.length} apps)\n` +
+            exactPkgs.map(p => `${prefix}adb shell pm uninstall --user 0 ${p}`).join("\n") +
+            (state.dryRun || !dexCmd ? "" : dexCmd);
+        }
+      } else if (state.cmdMode === "ps1") {
+        if (selectedApps.length === 0) {
+          out = state.dexMode === "none"
+            ? "# Select at least one app or choose a dexopt mode."
+            : `.\\debloat.ps1 -DexOnly ${dexFlagPs}${dryPs}`;
+        } else if (preset) {
+          out = `.\\debloat.ps1 -Tier ${preset} ${dexFlagPs}${dryPs}`;
+        } else {
+          const exactPkgs = selectedApps.flatMap(a => a.pkgs).filter(p => !p.includes("*"));
+          const dexCmd = state.dexMode === "none"
+            ? ""
+            : state.dexMode === "bg-dexopt"
+              ? `\nadb shell cmd package bg-dexopt-job`
+              : `\nadb shell cmd package compile -m ${state.dexMode} -a`;
+          const prefix = state.dryRun ? "Write-Host '[DRY-RUN]' " : "";
+          out = `# Custom selection (${selectedApps.length} apps)\n` +
+            exactPkgs.map(p => `${prefix}adb shell pm uninstall --user 0 ${p}`).join("\n") +
+            (state.dryRun || !dexCmd ? "" : dexCmd);
+        }
+      } else {
+        // Direct ADB
+        if (selectedApps.length === 0) {
+          out = state.dexMode === "none"
+            ? "# Select packages from the table to generate ADB commands."
+            : (state.dexMode === "bg-dexopt"
+                ? "adb shell cmd package bg-dexopt-job"
+                : `adb shell cmd package compile -m ${state.dexMode} -a`);
+        } else {
+          const lines = selectedApps.map(app => {
+            const firstExact = app.pkgs[0];
+            if (firstExact.includes("*")) {
+              return `# ${app.name}: prefix pattern (${firstExact}) — use debloat.sh / debloat.ps1 to auto-resolve`;
+            }
+            return (state.dryRun ? "# [DRY] " : "") + `adb shell pm uninstall --user 0 ${firstExact}`;
+          });
+          if (!state.dryRun && state.dexMode !== "none") {
+            lines.push("");
+            lines.push("# ART / Dex bytecode optimization");
+            lines.push(state.dexMode === "bg-dexopt"
+              ? "adb shell cmd package bg-dexopt-job"
+              : `adb shell cmd package compile -m ${state.dexMode} -a`);
+          }
+          out = lines.join("\n");
+        }
+      }
+
+      $("commandOutput").textContent = out;
+      $("btnDryRunToggle").textContent = `Preview Only: ${state.dryRun ? "On" : "Off"}`;
+    }
+
+    // Event bindings
+    $("searchInput").addEventListener("input", e => {
+      state.search = e.target.value;
+      renderTable();
+    });
+
+    $("vendorFilter").addEventListener("change", e => {
+      state.vendorFilter = e.target.value;
+      renderTable();
+    });
+
+    document.querySelectorAll(".pill[data-tier]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill[data-tier]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.tierFilter = btn.dataset.tier;
+        renderTable();
+      });
+    });
+
+    $("catalogBody").addEventListener("change", e => {
+      if (e.target.matches("input[type='checkbox'][data-id]")) {
+        const id = Number(e.target.dataset.id);
+        if (e.target.checked) state.selected.add(id);
+        else state.selected.delete(id);
+        renderTable();
+        renderBuilder();
+      }
+    });
+
+    $("chkAllVisible").addEventListener("change", e => {
+      const filtered = getFilteredApps();
+      if (e.target.checked) filtered.forEach(a => state.selected.add(a.id));
+      else filtered.forEach(a => state.selected.delete(a.id));
+      renderTable();
+      renderBuilder();
+    });
+
+    $("btnSelectSafe").addEventListener("click", () => {
+      state.selected = new Set(APPS.filter(a => a.tier === "safe").map(a => a.id));
+      renderTable();
+      renderBuilder();
+    });
+
+    $("btnSelectVisible").addEventListener("click", () => {
+      getFilteredApps().forEach(a => state.selected.add(a.id));
+      renderTable();
+      renderBuilder();
+    });
+
+    $("btnClearAll").addEventListener("click", () => {
+      state.selected.clear();
+      renderTable();
+      renderBuilder();
+    });
+
+    document.querySelectorAll(".seg-btn[data-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".seg-btn[data-mode]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.cmdMode = btn.dataset.mode;
+        renderBuilder();
+      });
+    });
+
+    $("dexModeSelect").addEventListener("change", e => {
+      state.dexMode = e.target.value;
+      renderBuilder();
+    });
+
+    $("btnDryRunToggle").addEventListener("click", () => {
+      state.dryRun = !state.dryRun;
+      renderBuilder();
+    });
+
+    $("btnCopyCmd").addEventListener("click", async () => {
+      const text = $("commandOutput").textContent;
+      const btn = $("btnCopyCmd");
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Copied";
+      } catch {
+        btn.textContent = "Select & Ctrl+C";
+      }
+      setTimeout(() => { btn.textContent = "Copy Command"; }, 1800);
+    });
+
+    renderTable();
+    renderBuilder();
+  </script>
+</body>
+</html>
